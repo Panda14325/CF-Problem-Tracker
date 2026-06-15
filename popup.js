@@ -1,4 +1,4 @@
-const azProblemKey="azProblemKey";
+const cfProblemKey="cfProblemKey";
 
 const assetsURLMap={
     "play":chrome.runtime.getURL("assets/play.png"),
@@ -7,8 +7,8 @@ const assetsURLMap={
 
 const bookmarkSection = document.getElementById("bookmarks");
 document.addEventListener("DOMContentLoaded",()=>{
-    chrome.storage.sync.get([azProblemKey],(data)=>{
-        const currentBookmarks= data[azProblemKey]||[];
+    chrome.storage.sync.get([cfProblemKey],(data)=>{
+        const currentBookmarks= data[cfProblemKey]||[];
         viewBookmarks(currentBookmarks);
     });
 });
@@ -58,22 +58,23 @@ function setControlAttributes(src,handler,parentDiv){
 function onPlay(event){
     const problemURL= event.target.parentNode.parentNode.getAttribute("url");
     window.open(problemURL,"_blank");
-
 }
 
-function onDelete(){
+function onDelete(event){
     const bookmarkItem=event.target.parentNode.parentNode;
     const idToRemove=bookmarkItem.getAttribute("bookmark-id");
     bookmarkItem.remove();
-
+    if(bookmarkSection.children.length === 0){
+       bookmarkSection.innerHTML = "<i>No Bookmarks to Show</i>";
+    }
     deleteItemFromStorage(idToRemove);
 }
 
 function deleteItemFromStorage(idToRemove){
-    chrome.storage.sync.get([azProblemKey],(data)=>{
-        const currentBookmarks=data[azProblemKey]||[];
+    chrome.storage.sync.get([cfProblemKey],(data)=>{
+        const currentBookmarks=data[cfProblemKey]||[];
         const updatedBookmarks=currentBookmarks.filter((bookmark)=> bookmark.id!==idToRemove);
-        chrome.storage.sync.set({azProblemKey:updatedBookmarks});
+        chrome.storage.sync.set({cfProblemKey:updatedBookmarks});
     })
 }
 

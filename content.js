@@ -1,22 +1,25 @@
 const bookmarkImgURL=chrome.runtime.getURL("assets/bookmark.png");
-window.addEventListener("load",addBookmarkButton);
+const savedImgURL = chrome.runtime.getURL("assets/save.png");
 
-const azProblemKey="azProblemKey";
+window.addEventListener("load", addBookmarkButton);
+const cfProblemKey="cfProblemKey";
 
-const observer = new MutationObserver(()=>{
-    addBookmarkButton();
-});
+// const observer = new MutationObserver(()=>{
+//     addBookmarkButton();
+// });
 
-observer.observe(document.body, {childList: true, subtree: true});
+//observer.observe(document.body, {childList: true, subtree: true});
 
-addBookmarkButton();
+//addBookmarkButton();
 
 function onProblemsPage(){
-    return window.location.pathname.startsWith('/problems/');
+    return window.location.pathname.includes('/problem/');
 }
 
-function addBookmarkButton(){
+async function addBookmarkButton(){
     if(!onProblemsPage()||document.getElementById("add-bookmark-button")) return;
+    
+    const currentBookmarks = await getCurrentBookmarks();
 
     const bookmarkButton= document.createElement('img');
     bookmarkButton.id="add-bookmark-button";
@@ -26,43 +29,50 @@ function addBookmarkButton(){
     bookmarkButton.style.marginLeft = "10px";
     bookmarkButton.style.cursor="pointer";
 
-    const title = document.getElementsByClassName("font-rubik text-fg-grey-primary text-xl leading-[130%] font-bold")[0];
+    if (currentBookmarks.some(bookmark => bookmark.id === extractUniqueId())) {
+      bookmarkButton.src = savedImgURL;
+    }
+
+    const title = document.querySelector(".problem-statement .title");
+    if (!title) return;
     title.parentNode.insertAdjacentElement("afterend",bookmarkButton);
-    bookmarkButton.addEventListener("click",addNewBookmarkHandler);
+    bookmarkButton.addEventListener("click",(event)=>{
+        addNewBookmarkHandler(event.target);
+    });
 }
 
-async function addNewBookmarkHandler(){
+async function addNewBookmarkHandler(bookmarkButton){
     const currentBookmarks = await getCurrentBookmarks();
 
-    const azProblemURL=window.location.href;
-    const uniqueId=extractUniqueId(azProblemURL);
-    const problemName=document.getElementsByClassName("font-rubik text-fg-grey-primary text-xl leading-[130%] font-bold")[0].innerText;
+    const cfProblemURL=window.location.href;
+    const uniqueId=extractUniqueId();
+    const problemName=document.querySelector(".problem-statement .title").innerText;
     
     if(currentBookmarks.some((bookmark) => bookmark.id === uniqueId))return;
     
     const bookmarkObj = {
         id: uniqueId,
         name: problemName,
-        url: azProblemURL
+        url: cfProblemURL
     }
 
     const updatedBookmarks = [...currentBookmarks,bookmarkObj];
 
-    chrome.storage.sync.set({azProblemKey:updatedBookmarks},()=>{
+    chrome.storage.sync.set({cfProblemKey:updatedBookmarks},()=>{
         console.log("Updated the bookmarks correctly to",updatedBookmarks);
-    })
+        bookmarkButton.src = savedImgURL;
+
+    });
 }
 
-function extractUniqueId(url){
-    const start=url.indexOf("problems/")+"problems/".length;
-    const end=url.indexOf("?",start);
-    return end === -1? url.substring(start) : url.substring(start,end);
+function extractUniqueId() {
+    return window.location.pathname;
 }
 
 function getCurrentBookmarks(){
     return new Promise((resolve,reject) => {
-        chrome.storage.sync.get([azProblemKey],(results)=> {
-            resolve(results[azProblemKey]|| []);
+        chrome.storage.sync.get([cfProblemKey],(results)=> {
+            resolve(results[cfProblemKey]|| []);
         });
     });
 }
